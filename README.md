@@ -14,14 +14,15 @@ From `suricata/`, create a private `.env` file containing:
 
 ```dotenv
 POSTGRES_PASSWORD=replace_with_a_random_alphanumeric_password
+REDIS_PASSWORD=replace_with_a_random_alphanumeric_password
 AIRFLOW_FERNET_KEY=replace_with_a_generated_fernet_key
 AIRFLOW_JWT_SECRET=replace_with_a_random_secret
 AIRFLOW_ADMIN_USER=admin
 AIRFLOW_ADMIN_PASSWORD=replace_with_a_random_password
 ```
 
-Use an alphanumeric database password because it is embedded in a connection
-URL. Generate a Fernet key with
+Use alphanumeric database and Redis passwords because they are embedded in
+connection URLs. Redis requires the password for every connection. Generate a Fernet key with
 `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())'`
 and a JWT secret with `openssl rand -hex 32`. Keep these values stable across
 restarts, and protect the file with `chmod 600 .env`.
