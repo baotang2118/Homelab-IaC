@@ -10,6 +10,10 @@ Docker network named `suricata network`. The Airflow image installs `dlt`,
 other Airflow services. `polars-ta` is installed from PyPI; an alternative is
 [`polars-talib`](https://pypi.org/project/polars-talib/).
 
+`compose.yaml` includes `compose.airflow.yaml`, which contains the Airflow
+services. Run Compose commands from `suricata/` as usual; Docker Compose
+2.20.0 or later is required for `include`.
+
 From `suricata/`, create a private `.env` file containing:
 
 ```dotenv
