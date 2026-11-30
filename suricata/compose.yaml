@@ -51,6 +51,30 @@ services:
       - suricata
     restart: unless-stopped
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    command: server -ip=seaweedfs -ip.bind=0.0.0.0 -filer -s3 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - type: bind
+        source: ./seaweedfs-secrets/s3.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9333/cluster/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - suricata
+    restart: unless-stopped
+    stop_grace_period: 30s
+
   airflow-init:
     <<: *airflow-common
     command: version
@@ -111,6 +135,7 @@ services:
 volumes:
   postgres-data:
   airflow-logs:
+  seaweedfs-data:
 
 networks:
   suricata:
