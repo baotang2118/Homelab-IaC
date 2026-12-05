@@ -1,7 +1,7 @@
 services:
   postgres:
-    build: .
-    image: hermes-postgres-pgvector:16
+    build: ../postgres
+    image: homelab-postgres-pgvector:16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hermes}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}

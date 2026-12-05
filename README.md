@@ -5,7 +5,7 @@ Homelab
 
 The Suricata Compose stack runs Airflow with CeleryExecutor, PostgreSQL for
 metadata and task results, and Redis as the broker. All services share the
-Docker network named `suricata network`. The Airflow image installs `dlt`,
+Docker network named `suricata_network`. The Airflow image installs `dlt`,
 `dbt-postgres` (including dbt Core), `polars`, and `polars-ta` for workers and
 other Airflow services. `polars-ta` is installed from PyPI; an alternative is
 [`polars-talib`](https://pypi.org/project/polars-talib/).
@@ -59,7 +59,7 @@ the file must be readable by the image's non-root user (UID 1000). Keep the
 credentials and the directory private, back them up securely, and do not
 regenerate them on each restart.
 
-S3 is available at `http://seaweedfs:8333` from the Suricata network and
+S3 is available at `http://seaweedfs:8333` from the suricata_network and
 `http://localhost:8333` from the host. For example, with the AWS CLI installed
 on the host:
 
@@ -78,18 +78,77 @@ accessible to containers on the shared network without S3 authentication;
 use only a trusted network and add TLS and isolation before remote access.
 `docker compose down -v` deletes the SeaweedFS data as well as database data.
 
+## PostgreSQL
+
+Both `suricata` and `hermes-agent` share the PostgreSQL image (`homelab-postgres-pgvector:16`) built from `postgres/Dockerfile`. The image builds `pgvector` (`v0.8.1`) from source against `postgres:16-bookworm`, preloads `pg_stat_statements` via `shared_preload_libraries` in `postgresql.conf.sample`, and enables `vector` alongside all available built-in PostgreSQL 16 `contrib` extensions in the initial database via `postgres/init.sql`. Initialization scripts and `postgresql.conf.sample` defaults apply only on a new data volume; for an existing database, configure `shared_preload_libraries` if needed and enable extensions with `CREATE EXTENSION IF NOT EXISTS <name>;`.
+
+The image also installs the following external extensions and tools **without enabling them by default** (none are preloaded in `shared_preload_libraries` or created in `postgres/init.sql`):
+
+* **Performance, maintenance & scheduling**:
+  * `pg_cron` *(requires `shared_preload_libraries`)* — in-database cron job scheduler
+  * `pg_partman` — automated time/serial table partition management
+  * `pg_repack` — online table and index bloat removal without exclusive locks
+  * `pg_stat_monitor` *(requires `shared_preload_libraries`)* — Percona query statistics with time-buckets and histograms
+  * `pg_stat_kcache` *(requires `shared_preload_libraries`)* — per-query OS CPU and disk I/O statistics
+  * `pg_squeeze` *(requires `shared_preload_libraries` and `wal_level = logical`)* — automatic server-side online table bloat cleanup
+  * `pg_ivm` — immediate Incremental View Maintenance for materialized views
+  * `pg_background` — execute SQL asynchronously in background workers
+  * `pg_jobmon` *(requires `dblink`)* — autonomous job logging and monitoring
+  * `pg_profile` *(requires `dblink` and `pg_stat_statements`)* — historical AWR-style workload performance reports
+  * `hypopg` — hypothetical indexes for query planning and `EXPLAIN` tuning
+  * `pg_timetable` *(standalone Go CLI binary, not a SQL extension)* — advanced database-driven job scheduler
+* **AI, time-series, search, graph & distributed scaling**:
+  * `timescaledb` *(requires `shared_preload_libraries`)* — time-series hypertables, continuous aggregates, and compression
+  * `citus` *(requires `shared_preload_libraries`)* — distributed horizontal sharding across PostgreSQL nodes
+  * `pg_search` *(requires `shared_preload_libraries`)* — ParadeDB BM25 full-text search and Tantivy indexing
+  * `rum` — RUM inverted index for fast ranked full-text search
+  * `age` *(Apache AGE; `shared_preload_libraries` optional)* — graph database with openCypher queries
+* **Geospatial & routing**:
+  * `postgis`, `postgis_topology`, `postgis_raster`, `postgis_tiger_geocoder`, `address_standardizer` — GIS data types, spatial indexing, and geocoding
+  * `pgrouting` — geospatial network and shortest-path routing on PostGIS
+* **Security, auditing & secrets**:
+  * `pgaudit` *(requires `shared_preload_libraries`)* — session and object audit logging
+  * `pg_auth_mon` *(requires `shared_preload_libraries`)* — tracks successful and failed authentication attempts
+  * `pgsodium` — modern cryptography via `libsodium`
+  * `pgjwt` *(requires `pgcrypto`)* — JSON Web Token signing and verification in SQL
+* **Connectivity, queues, APIs & Foreign Data Wrappers**:
+  * `pgmq` — AWS SQS-style lightweight message queue inside PostgreSQL
+  * `http` — synchronous HTTP/REST requests from SQL
+  * `pg_net` *(requires `shared_preload_libraries`)* — asynchronous HTTP/HTTPS requests from SQL
+  * `pg_graphql` — auto-generated GraphQL API over PostgreSQL schemas
+  * `mysql_fdw` — Foreign Data Wrapper for MySQL/MariaDB
+  * `tds_fdw` — Foreign Data Wrapper for Microsoft SQL Server / Sybase
+  * `sqlite_fdw` — Foreign Data Wrapper for SQLite files
+  * `redis_fdw` — Foreign Data Wrapper for Redis
+* **Data types, identifiers & versioning**:
+  * `ip4r` — IPv4/IPv6 address and CIDR range types with GiST indexing
+  * `hll` — HyperLogLog approximate distinct-count structures
+  * `prefix` — prefix-range matching data type (routing/telephony)
+  * `periods` — SQL:2011 temporal periods and system-versioned tables
+  * `temporal_tables` — trigger-based table history and versioning
+  * `pg_uuidv7` — time-ordered UUIDv7 generation
+  * `pg_hashids` — short unique YouTube-like IDs from integers
+* **Replication & high availability**:
+  * `pglogical` *(requires `shared_preload_libraries` and `wal_level = logical`)* — logical publish-subscribe replication
+  * `repmgr` *(requires `shared_preload_libraries`)* — replication management and failover suite
+  * `pgautofailover` (`pg_auto_failover` + `pg-auto-failover-cli`) — automated HA and failover monitoring
+* **Additional procedural languages**:
+  * `plpython3u` (+ `hstore_plpython3u`, `jsonb_plpython3u`, `ltree_plpython3u`) — Python 3 procedural language
+  * `plperl` / `plperlu` (+ `bool_plperl`, `hstore_plperl`, `jsonb_plperl`) — Perl procedural language
+  * `pltcl` / `pltclu` — Tcl procedural language
+  * `plv8` — V8 JavaScript procedural language
+  * `plr` — R statistical computing procedural language
+  * `plsh` — shell script procedural language
+
+Both stacks persist PostgreSQL data in Docker volumes. Stop them with
+`docker compose down`; adding `-v` also deletes their data.
+
 ## Hermes agent
 
 From `hermes-agent/`, create a private `.env` file with `POSTGRES_PASSWORD` and
 optionally `POSTGRES_USER` and `POSTGRES_DB` (both default to `hermes`).
 Run `docker compose up -d --build`. PostgreSQL is available on
-`localhost:5433`. The image builds pgvector from its tagged source against the
-official PostgreSQL image and enables the `vector` extension in the initial
-database. Initialization scripts run only on a new data volume; for an
-existing database, enable it with `CREATE EXTENSION IF NOT EXISTS vector;`.
-
-Both stacks persist PostgreSQL data in Docker volumes. Stop them with
-`docker compose down`; adding `-v` also deletes their data.
+`localhost:5433`.
 
 ## PostgreSQL page size
 

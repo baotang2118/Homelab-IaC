@@ -109,4 +109,4 @@ volumes:
 
 networks:
   suricata:
-    name: suricata network
+    name: suricata_network
