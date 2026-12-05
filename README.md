@@ -4,8 +4,10 @@ Homelab
 ## Suricata
 
 The Suricata Compose stack runs Airflow with CeleryExecutor, PostgreSQL for
-metadata and task results, and Redis as the broker. All services share the
-Docker network named `suricata_network`. The Airflow image installs `dlt`,
+metadata and task results, and Redis as the broker. PostgreSQL uses a project
+admin account for initialization and a separate, non-superuser Airflow account
+for Airflow's database. All services share the Docker network named
+`suricata_network`. The Airflow image installs `dlt`,
 `dbt-postgres` (including dbt Core), `polars`, and `polars-ta` for workers and
 other Airflow services. `polars-ta` is installed from PyPI; an alternative is
 [`polars-talib`](https://pypi.org/project/polars-talib/).
@@ -17,7 +19,8 @@ services. Run Compose commands from `suricata/` as usual; Docker Compose
 From `suricata/`, create a private `.env` file containing:
 
 ```dotenv
-POSTGRES_PASSWORD=replace_with_a_random_alphanumeric_password
+POSTGRES_ADMIN_PASSWORD=replace_with_a_random_password
+AIRFLOW_DB_PASSWORD=replace_with_a_random_alphanumeric_password
 REDIS_PASSWORD=replace_with_a_random_alphanumeric_password
 AIRFLOW_FERNET_KEY=replace_with_a_generated_fernet_key
 AIRFLOW_JWT_SECRET=replace_with_a_random_secret
@@ -25,8 +28,14 @@ AIRFLOW_ADMIN_USER=admin
 AIRFLOW_ADMIN_PASSWORD=replace_with_a_random_password
 ```
 
-Use alphanumeric database and Redis passwords because they are embedded in
-connection URLs. Redis requires the password for every connection. Generate a Fernet key with
+The database usernames and names default to `suricata_admin`/`postgres` for
+the PostgreSQL admin and `airflow`/`airflow` for Airflow; they can be overridden
+with `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_DB`, `AIRFLOW_DB_USER`, and
+`AIRFLOW_DB_NAME`. Use an alphanumeric Airflow database password because it is
+embedded in connection URLs. Redis requires the password for every connection.
+The database initialization script runs only when `postgres-data` is empty;
+changing these settings does not reinitialize an existing database volume.
+Generate a Fernet key with
 `python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())'`
 and a JWT secret with `openssl rand -hex 32`. Keep these values stable across
 restarts, and protect the file with `chmod 600 .env`.

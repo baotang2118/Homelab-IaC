@@ -178,5 +178,3 @@ RUN if grep -q "^#shared_preload_libraries = ''" /usr/share/postgresql/16/postgr
     else \
         echo "shared_preload_libraries = 'pg_stat_statements'" >> /usr/share/postgresql/16/postgresql.conf.sample; \
     fi
-
-COPY init.sql /docker-entrypoint-initdb.d/

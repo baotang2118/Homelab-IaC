@@ -1,14 +1,14 @@
 services:
   postgres:
-    cpus: "4.0"
-    mem_limit: 8g
+    cpus: "1.0"
+    mem_limit: 4g
     build: ../postgres
-    image: homelab-postgres-pgvector:16
+    image: homelab-postgres:16
     command: ["postgres", "-c", "max_locks_per_transaction=128"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-hermes}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-hermes}
+      POSTGRES_USER: hermes
+      POSTGRES_PASSWORD: ${HERMES_AGENT_POSTGRES_PASSWORD:?Set HERMES_AGENT_POSTGRES_PASSWORD}
+      POSTGRES_DB: hermes
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
