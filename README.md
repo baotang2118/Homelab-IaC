@@ -37,6 +37,10 @@ described below, then run `docker compose up -d --build`. The Airflow UI is avai
 The administrator is created on initialization; changing the environment
 password later does not reset an existing account.
 
+The Airflow scheduler, DAG processor, worker, triggerer, and API server have
+container health checks. View their status with `docker compose ps`; an unhealthy
+status alone does not trigger a restart under Docker Compose.
+
 ### SeaweedFS
 
 The stack includes a single-node SeaweedFS master, volume server, filer, and
