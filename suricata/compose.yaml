@@ -6,7 +6,7 @@ services:
     cpus: "2.0"
     mem_limit: 8g
     build: ../postgres
-    image: homelab-postgres-pgvector:16
+    image: homelab-postgres:18
     command: ["postgres", "-c", "max_locks_per_transaction=256"]
     environment:
       POSTGRES_USER: postgres
@@ -15,7 +15,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 10s
