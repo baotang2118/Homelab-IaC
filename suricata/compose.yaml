@@ -29,10 +29,10 @@ services:
     cpus: "0.5"
     mem_limit: 512m
     image: redis:7.2-bookworm
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$SURICATA_REDIS_PASSWORD\""]
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      REDIS_PASSWORD: ${SURICATA_REDIS_PASSWORD:?Set SURICATA_REDIS_PASSWORD}
+      REDISCLI_AUTH: ${SURICATA_REDIS_PASSWORD:?Set SURICATA_REDIS_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 10s
