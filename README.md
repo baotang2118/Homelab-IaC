@@ -80,7 +80,7 @@ use only a trusted network and add TLS and isolation before remote access.
 
 ## PostgreSQL
 
-Both `suricata` and `hermes-agent` share the PostgreSQL image (`homelab-postgres-pgvector:16`) built from `postgres/Dockerfile`. The image builds `pgvector` (`v0.8.1`) from source against `postgres:16-bookworm`, preloads `pg_stat_statements` via `shared_preload_libraries` in `postgresql.conf.sample`, and enables `vector` alongside all available built-in PostgreSQL 16 `contrib` extensions in the initial database via `postgres/init.sql`. Initialization scripts and `postgresql.conf.sample` defaults apply only on a new data volume; for an existing database, configure `shared_preload_libraries` if needed and enable extensions with `CREATE EXTENSION IF NOT EXISTS <name>;`.
+Both `suricata` and `hermes-agent` share the PostgreSQL image (`homelab-postgres-pgvector:16`) built from `postgres/Dockerfile`. Both Compose services set `max_locks_per_transaction=128` at server startup, including when reusing an existing data volume. The image builds `pgvector` (`v0.8.1`) from source against `postgres:16-bookworm`, preloads `pg_stat_statements` via `shared_preload_libraries` in `postgresql.conf.sample`, and enables `vector` alongside all available built-in PostgreSQL 16 `contrib` extensions in the initial database via `postgres/init.sql`. Initialization scripts and `postgresql.conf.sample` defaults apply only on a new data volume; for an existing database, configure `shared_preload_libraries` if needed and enable extensions with `CREATE EXTENSION IF NOT EXISTS <name>;`.
 
 The image also installs the following external extensions and tools **without enabling them by default** (none are preloaded in `shared_preload_libraries` or created in `postgres/init.sql`):
 
@@ -149,11 +149,3 @@ From `hermes-agent/`, create a private `.env` file with `POSTGRES_PASSWORD` and
 optionally `POSTGRES_USER` and `POSTGRES_DB` (both default to `hermes`).
 Run `docker compose up -d --build`. PostgreSQL is available on
 `localhost:5433`.
-
-## PostgreSQL page size
-
-The stock PostgreSQL images use an 8 KiB database page size. PostgreSQL's
-compile-time `--with-blocksize` accepts only 1, 2, 4, 8, 16, or 32 KiB, so a
-128 KiB PostgreSQL page size is not supported. If “max page size: 128” refers
-to a different limit, such as application query pagination, that must be
-configured in the application instead.
