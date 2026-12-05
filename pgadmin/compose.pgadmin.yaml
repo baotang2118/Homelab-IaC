@@ -1,0 +1,27 @@
+name: homelab-pgadmin
+
+services:
+  pgadmin:
+    image: dpage/pgadmin4:9.19.0
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ../pgadmin/servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - suricata_network
+      - hermes_agent_network
+    restart: unless-stopped
+
+volumes:
+  pgadmin-data:
+
+networks:
+  suricata_network:
+    name: suricata_network
+    external: true
+  hermes_agent_network:
+    name: hermes_agent_network
+    external: true

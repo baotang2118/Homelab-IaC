@@ -19,12 +19,14 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - hermes_agent_network
+      hermes_agent_network:
+        aliases:
+          - hermes-postgres
     restart: unless-stopped
 
 volumes:
   postgres-data:
 
 networks:
-  hermes-agent:
+  hermes_agent_network:
     name: hermes_agent_network

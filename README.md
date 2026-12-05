@@ -4,10 +4,10 @@ Homelab
 ## Suricata
 
 The Suricata Compose stack runs Airflow with CeleryExecutor, PostgreSQL for
-metadata and task results, and Redis as the broker. PostgreSQL uses a project
-admin account for initialization and a separate, non-superuser Airflow account
-for Airflow's database. All services share the Docker network named
-`suricata_network`. The Airflow image installs `dlt`,
+metadata and task results, and Redis as the broker. pgAdmin 4 and Nginx run
+from their own Compose files and connect to the project networks. PostgreSQL
+uses a project admin account for initialization and a separate, non-superuser
+Airflow account for Airflow's database. The Airflow image installs `dlt`,
 `dbt-postgres` (including dbt Core), `polars`, and `polars-ta` for workers and
 other Airflow services. `polars-ta` is installed from PyPI; an alternative is
 [`polars-talib`](https://pypi.org/project/polars-talib/).
@@ -26,6 +26,8 @@ AIRFLOW_FERNET_KEY=replace_with_a_generated_fernet_key
 AIRFLOW_JWT_SECRET=replace_with_a_random_secret
 AIRFLOW_ADMIN_USER=admin
 AIRFLOW_ADMIN_PASSWORD=replace_with_a_random_password
+PGADMIN_DEFAULT_EMAIL=admin@example.com
+PGADMIN_DEFAULT_PASSWORD=replace_with_a_random_password
 ```
 
 The database usernames and names default to `suricata_admin`/`postgres` for
@@ -41,10 +43,27 @@ and a JWT secret with `openssl rand -hex 32`. Keep these values stable across
 restarts, and protect the file with `chmod 600 .env`.
 
 Create `dags/` in `suricata/` and place DAGs there. Set up SeaweedFS as
-described below, then run `docker compose up -d --build`. The Airflow UI is available at
-`http://localhost:8080`. PostgreSQL and Redis are not published to the host.
-The administrator is created on initialization; changing the environment
-password later does not reset an existing account.
+described below. Since the standalone pgAdmin and Nginx stacks use external
+Docker networks, start Hermes and Suricata first, then start pgAdmin and Nginx:
+
+```sh
+cd ../hermes-agent
+docker compose up -d --build
+cd ../suricata
+docker compose up -d --build
+docker compose -f compose.pgadmin.yaml up -d
+docker compose -f compose.nginx.yaml up -d
+```
+
+Nginx is available at `http://airflow.localhost:8081` for Airflow and
+`http://pgadmin.localhost:8081` for pgAdmin. It binds to localhost only. pgAdmin
+pre-registers both PostgreSQL servers; enter each database password when
+connecting (`SURICATA_POSTGRES_PASSWORD` or
+`HERMES_AGENT_POSTGRES_PASSWORD`). The pgAdmin login uses
+`PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD`. PostgreSQL and Redis
+are not published beyond their existing loopback bindings. The Airflow
+administrator is created on initialization; changing its environment password
+later does not reset an existing account.
 
 The Airflow scheduler, DAG processor, worker, triggerer, and API server have
 container health checks. View their status with `docker compose ps`; an unhealthy

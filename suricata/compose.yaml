@@ -22,7 +22,9 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - suricata_network
+      suricata_network:
+        aliases:
+          - suricata-postgres
     restart: unless-stopped
 
   redis:
@@ -73,5 +75,5 @@ volumes:
   seaweedfs-data:
 
 networks:
-  suricata:
+  suricata_network:
     name: suricata_network
