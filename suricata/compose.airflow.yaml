@@ -1,6 +1,8 @@
 x-airflow-common: &airflow-common
   image: suricata-airflow:3.4.0
   build: ../airflow
+  cpus: "1.0"
+  mem_limit: 2g
   environment: &airflow-environment
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
@@ -15,7 +17,7 @@ x-airflow-common: &airflow-common
     - ./dags:/opt/airflow/dags
     - airflow-logs:/opt/airflow/logs
   networks:
-    - suricata
+    - suricata_network
   depends_on: &airflow-depends-on
     postgres:
       condition: service_healthy
