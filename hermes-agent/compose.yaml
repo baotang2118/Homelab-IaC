@@ -7,7 +7,7 @@ services:
     command: ["postgres", "-c", "max_locks_per_transaction=128"]
     environment:
       POSTGRES_USER: hermes
-      POSTGRES_PASSWORD: ${HERMES_AGENT_POSTGRES_PASSWORD:?Set HERMES_AGENT_POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: hermes
     ports:
       - "127.0.0.1:5433:5432"
