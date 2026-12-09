@@ -3,6 +3,6 @@ name: homelab
 include:
   # - airflow/compose.yaml
   - postgres/compose.yaml
-  # - redis/compose.yaml
+  - redis/compose.yaml
   # - seaweedfs/compose.yaml
   # - nginx/compose.yaml

@@ -6,9 +6,9 @@ services:
     volumes:
       - ./default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
-      - suricata_network
-    restart: unless-stopped
+      - homelab_network
+    
 
 networks:
-  suricata_network:
-    name: suricata_network
+  homelab_network:
+    name: homelab_network

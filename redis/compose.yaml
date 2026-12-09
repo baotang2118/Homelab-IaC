@@ -1,8 +1,16 @@
 services:
-  redis:
-    cpus: "0.5"
-    mem_limit: 512m
-    image: redis:7.2-bookworm
+  redis_cache_server:
+    image: redis:8.12.2-trixie
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      restart_policy:
+        condition: on-failure
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
@@ -13,9 +21,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - suricata_network
-    restart: unless-stopped
+      - homelab_network
 
 networks:
-  suricata_network:
-    name: suricata_network
+  homelab_network:

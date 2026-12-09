@@ -45,7 +45,7 @@ chmod 644 seaweedfs/secrets/s3.json
 ```
 
 The S3 endpoint is `http://localhost:8333` from the host and
-`http://seaweedfs:8333` from containers on `suricata_network`. Configure
+`http://seaweedfs:8333` from containers on `homelab_network`. Configure
 Airflow clients with the internal endpoint and these credentials. This is a
 single-node installation without replication or automatic backups. Back up the
 `suricata_seaweedfs-data` volume, including filer metadata. SeaweedFS internal
