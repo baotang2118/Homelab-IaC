@@ -1,5 +1,6 @@
 x-airflow-common: &airflow-common
-  image: suricata-airflow:3.4.0
+  build: .
+  image: homelab-airflow:3.4.0
   deploy:
     resources:
       limits:
@@ -13,9 +14,6 @@ x-airflow-common: &airflow-common
       delay: 5s
       max_attempts: 3
       window: 120s
-  build: .
-  cpus: "1.0"
-  mem_limit: 2g
   environment: &airflow-environment
     AIRFLOW_DB_USER: ${AIRFLOW_DB_USER:-airflow}
     AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}
