@@ -101,6 +101,25 @@ docker compose logs seaweedfs
 
 From Airflow containers, use `http://seaweedfs:8333` and the access key and secret in `seaweedfs/secrets/s3.json`.
 
+## PostgreSQL vector extensions
+
+The custom PostgreSQL image builds pgvector, pgvectorscale, and Timescale's
+`pg_vectorsearch` for PostgreSQL 18. On a fresh database volume, the init
+script enables all three in the database selected by `POSTGRES_DB` (currently
+`postgres`). To enable them in another database, connect to that database and
+run:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS vectorscale CASCADE;
+CREATE EXTENSION IF NOT EXISTS pg_vectorsearch;
+```
+
+Initialization scripts only run when PostgreSQL creates a new data directory.
+For an existing volume, run the SQL above in each database where you want these
+extensions. `pg_vectorsearch` is alpha software; review its upgrade notes and
+rebuild its indexes when required before using it with important data.
+
 ## Persistent data
 
 | Data | Docker volume |
