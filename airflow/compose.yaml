@@ -38,7 +38,7 @@ x-airflow-common: &airflow-common
   depends_on: &airflow-depends-on
     postgresql_server:
       condition: service_healthy
-    redis:
+    redis_cache_server:
       condition: service_healthy
 
 services:
