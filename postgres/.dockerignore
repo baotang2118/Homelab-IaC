@@ -1,3 +1,5 @@
 *
 !Dockerfile
 !init.sql
+!initdb/
+!initdb/10-vector-extensions.sql
