@@ -1,11 +1,11 @@
 services:
-  nginx:
+  proxy:
     image: nginx:1.29-alpine
     deploy:
       resources:
         limits:
           cpus: '1'
-          memory: 500M
+          memory: 256M
         reservations:
           cpus: '0.5'
           memory: 128M
