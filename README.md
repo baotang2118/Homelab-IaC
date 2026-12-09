@@ -1,66 +1,158 @@
 # Homelab-IaC
 
-## Stack
+A Docker Compose stack for local data and infrastructure services. Compose 2.20 or later is required because the root [compose.yaml](compose.yaml) includes the component files.
 
-The root `compose.yaml` includes the Compose files in `airflow/`, `postgres/`,
-`redis/`, `seaweedfs/`, and `nginx/`. Run all Compose commands from the
-repository root; Docker Compose 2.20 or later is required for `include`.
-Airflow uses CeleryExecutor with the shared PostgreSQL server and Redis broker.
-pgAdmin is part of the PostgreSQL Compose file and registers only that server.
-Nginx routes Airflow and pgAdmin on localhost. The Airflow image installs
-`dlt`, `dbt-postgres`, `polars`, and `polars-ta`.
+## Services
 
-Copy `.env.example` to `.env` and set private values before starting the stack:
+| Service | Purpose | Access |
+| --- | --- | --- |
+| Airflow 3.4.0 | DAG scheduling with CeleryExecutor | [http://airflow.localhost:8081](http://airflow.localhost:8081) |
+| PostgreSQL 18.7 | Shared Airflow and application database | `127.0.0.1:5432` |
+| pgAdmin 9.19.0 | PostgreSQL administration | [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081) |
+| Redis 8.12.2 | Airflow Celery broker | Shared network only |
+| SeaweedFS 4.57 | Single-node S3-compatible object storage | `127.0.0.1:8333` |
+| Nginx 1.29 | Localhost proxy for Airflow and pgAdmin | `127.0.0.1:8081` |
 
-```sh
+All component services join the `homelab_network` Docker network. PostgreSQL, Redis, and S3 are not exposed outside the host unless a host port is added in Compose.
+
+## Prerequisites
+
+- Docker Engine with Docker Compose 2.20+
+- Docker Desktop or an equivalent Docker daemon
+- Python 3 for generating the optional secrets used below
+- Compose commands run from the repository root
+
+Place Airflow DAGs in `airflow/dags/`. That directory is bind-mounted into the scheduler, DAG processor, worker, and API server.
+
+## Initial setup
+
+1. Copy the environment template:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Replace every `replace_with_*` value in `.env`.
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `POSTGRES_USER` | PostgreSQL bootstrap administrator |
+   | `POSTGRES_PASSWORD` | PostgreSQL bootstrap administrator password |
+   | `PGADMIN_DEFAULT_EMAIL` | pgAdmin login email |
+   | `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login password |
+   | `REDIS_PASSWORD` | Redis authentication password |
+   | `AIRFLOW_DB_USER` | PostgreSQL account used by Airflow |
+   | `AIRFLOW_DB_NAME` | PostgreSQL database used by Airflow |
+   | `AIRFLOW_DB_PASSWORD` | Airflow database password; use letters and numbers only because it is embedded in SQLAlchemy URLs |
+   | `AIRFLOW__CORE__FERNET_KEY` | Stable Fernet key used to encrypt Airflow connections and variables |
+   | `AIRFLOW__API_AUTH__JWT_SECRET` | Stable JWT signing secret |
+   | `AIRFLOW_ADMIN_USER` | Initial Airflow administrator username |
+   | `AIRFLOW_ADMIN_PASSWORD` | Initial Airflow administrator password |
+
+3. Generate stable Airflow secrets.
+
+   ```bash
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+   ```bash
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+   Add the first value to `AIRFLOW__CORE__FERNET_KEY` and the second to `AIRFLOW__API_AUTH__JWT_SECRET`.
+
+4. Create the SeaweedFS credentials file:
+
+   ```bash
+   mkdir -p seaweedfs/secrets
+   python -c 'import json, pathlib, secrets; p=pathlib.Path("seaweedfs/secrets/s3.json"); p.write_text(json.dumps({"identities":[{"name":"admin","credentials":[{"accessKey":secrets.token_hex(12),"secretKey":secrets.token_hex(24)}],"actions":["Admin","Read","List","Tagging","Write"]}]}, indent=2), encoding="utf-8")'
+   ```
+
+   Back up `seaweedfs/secrets/s3.json` and do not regenerate it on restart. The file is ignored by Git and must remain readable by the SeaweedFS container.
+
+## Start the stack
+
+```bash
 docker compose up -d --build
 ```
 
-Keep the Airflow Fernet key and JWT secret stable across restarts. Generate a
-Fernet key with
-`python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())'`
-and a JWT secret with `openssl rand -hex 32`. Use an alphanumeric
-`AIRFLOW_DB_PASSWORD` because it is embedded in database connection URLs.
-Changing PostgreSQL initialization values or the Airflow administrator password
-does not update an already-initialized database or Airflow account.
+Check startup and health:
 
-Place Airflow DAGs in `airflow/dags/`. PostgreSQL and Redis bind only to
-localhost; Nginx is available at `http://airflow.localhost:8081` and
-`http://pgadmin.localhost:8081`.
-
-## SeaweedFS
-
-Create the S3 credentials file at `seaweedfs/secrets/s3.json` before starting
-the stack. The ignored `seaweedfs/secrets/` directory should remain private;
-back up the credentials and do not regenerate them on restart. The file must
-be readable by the SeaweedFS container's non-root user.
-
-For example, on a Unix-like host:
-
-```sh
-mkdir -p seaweedfs/secrets
-chmod 700 seaweedfs/secrets
-python -c 'import json, secrets; json.dump({"identities": [{"name": "admin", "credentials": [{"accessKey": secrets.token_hex(12), "secretKey": secrets.token_hex(24)}], "actions": ["Admin", "Read", "List", "Tagging", "Write"]}]}, open("seaweedfs/secrets/s3.json", "x"))'
-chmod 644 seaweedfs/secrets/s3.json
+```bash
+docker compose ps
+docker compose logs --tail=100
 ```
 
-The S3 endpoint is `http://localhost:8333` from the host and
-`http://seaweedfs:8333` from containers on `homelab_network`. Configure
-Airflow clients with the internal endpoint and these credentials. This is a
-single-node installation without replication or automatic backups. Back up the
-`suricata_seaweedfs-data` volume, including filer metadata. SeaweedFS internal
-APIs are reachable on the shared Docker network without S3 authentication;
-use a trusted network and add TLS/isolation before remote access.
+Use `docker compose logs <service-name>` to inspect one component, for example:
 
-## Persistent Data
+```bash
+docker compose logs airflow-scheduler
+docker compose logs postgresql_server
+docker compose logs seaweedfs
+```
 
-The stack reuses the existing named volumes `suricata_postgres-data`,
-`suricata_airflow-logs`, `suricata_seaweedfs-data`, and
-`homelab-pgadmin_pgadmin-data`. The old Hermes PostgreSQL service is removed;
-its `hermes-agent_postgres-data` Docker volume is not modified or removed.
-Avoid `docker compose down -v` and `docker volume prune` when retaining data.
+## Access
 
-The PostgreSQL image uses PostgreSQL 18 and `/var/lib/postgresql`; it does not
-perform an in-place migration of older data. Back up existing data before
-changing deployments. The Airflow scheduler, DAG processor, worker, triggerer,
-and API server have health checks; inspect status with `docker compose ps`.
+- Airflow: [http://airflow.localhost:8081](http://airflow.localhost:8081)
+- pgAdmin: [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081)
+- PostgreSQL host: `127.0.0.1:5432`
+- SeaweedFS S3 host endpoint: `127.0.0.1:8333`
+- SeaweedFS container endpoint: `http://seaweedfs:8333`
+
+From Airflow containers, use `http://seaweedfs:8333` and the access key and secret in `seaweedfs/secrets/s3.json`.
+
+## Persistent data
+
+| Data | Docker volume |
+| --- | --- |
+| PostgreSQL | `homelab-postgresql_postgresql-data` |
+| pgAdmin | `homelab-pgadmin_pgadmin-data` (external) |
+| Airflow logs | `homelab_airflow-logs` |
+| SeaweedFS | `homelab_seaweedfs-data` |
+
+PostgreSQL data uses `/var/lib/postgresql`. PostgreSQL 18 does not perform an in-place migration of older PostgreSQL data directories.
+
+Back up the database and both application volumes before changing PostgreSQL or container versions. Back up `homelab_seaweedfs-data` separately, including filer metadata.
+
+Do not run `docker compose down -v` or `docker volume prune` when retaining data.
+
+## Maintenance
+
+```bash
+# Recreate containers after Compose or environment changes
+docker compose up -d --build
+
+# Restart one service
+docker compose restart airflow-worker
+
+# Stop all containers without removing volumes
+docker compose down
+
+# Rebuild and recreate the Airflow image
+docker compose build airflow-apiserver
+docker compose up -d --build
+
+# Inspect resolved configuration
+docker compose config
+```
+
+Initialization credentials are not reapplied to an existing database or account:
+
+- Changing `POSTGRES_*` values does not change an initialized PostgreSQL administrator password.
+- Changing `AIRFLOW_ADMIN_*` values does not change an existing Airflow account password.
+- Keep `AIRFLOW__CORE__FERNET_KEY` and `AIRFLOW__API_AUTH__JWT_SECRET` unchanged to preserve existing encrypted values and authentication compatibility.
+
+## SeaweedFS security
+
+SeaweedFS uses one node with no replication or automatic backup. Host access is bound to `127.0.0.1:8333`, but some internal APIs on `homelab_network` do not require S3 authentication.
+
+Keep `homelab_network` restricted to trusted containers and hosts. Add network isolation or TLS before exposing SeaweedFS beyond this local setup.
+
+## Troubleshooting
+
+- **Compose reports missing variables:** Copy `.env.example` to `.env`, fill every placeholder, and run `docker compose config` to catch unresolved values.
+- **SeaweedFS cannot start:** Verify that `seaweedfs/secrets/s3.json` exists and contains valid JSON identities and credentials.
+- **PostgreSQL or Redis is unavailable:** Check `docker compose ps`; wait for the `healthy` state and inspect `postgresql_server` or `redis_cache_server` logs.
+- **Airflow waits for initialization:** Check `airflow-init`, then inspect PostgreSQL and Redis startup order with `docker compose ps` and `docker compose logs`.
+- **pgAdmin cannot find PostgreSQL:** Confirm [postgres/servers.json](postgres/servers.json) uses `postgresql_server` and sign in with `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD`.
+- **A web route returns 404:** Use `http://airflow.localhost:8081` or `http://pgadmin.localhost:8081`; the Nginx default server rejects unknown host names.

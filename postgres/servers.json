@@ -3,7 +3,7 @@
     "1": {
       "Name": "Shared PostgreSQL",
       "Group": "Homelab",
-      "Host": "postgresql",
+      "Host": "postgresql_server",
       "Port": 5432,
       "MaintenanceDB": "postgres",
       "Username": "postgres",
