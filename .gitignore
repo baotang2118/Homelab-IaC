@@ -1,2 +1,3 @@
 .env
-suricata/seaweedfs-secrets/
+/seaweedfs/secrets/
+/airflow/dags/

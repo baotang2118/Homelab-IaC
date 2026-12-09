@@ -1,0 +1,44 @@
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    command: server -ip=seaweedfs -ip.bind=0.0.0.0 -filer -s3 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - type: bind
+        source: ./secrets/s3.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9333/cluster/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - homelab_network
+    stop_grace_period: 30s
+
+volumes:
+  seaweedfs-data:
+    name: homelab_seaweedfs-data
+
+networks:
+  homelab_network:
+    name: homelab_network
