@@ -1,13 +1,25 @@
 services:
   nginx:
     image: nginx:1.29-alpine
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 500M
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
     ports:
       - "127.0.0.1:8081:80"
     volumes:
       - ./default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - homelab_network
-    
 
 networks:
   homelab_network:
