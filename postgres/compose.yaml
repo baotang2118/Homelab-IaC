@@ -1,5 +1,5 @@
 services:
-  postgresql:
+  postgresql_server:
     build: .
     image: homelab-postgres:18
     deploy:
@@ -30,7 +30,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      homelab_iac_network:
+      homelab_network:
 
   pgadmin:
     image: dpage/pgadmin4:9.19.0
@@ -61,9 +61,9 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - homelab_iac_network
+      - homelab_network
     depends_on:
-      postgresql:
+      postgresql_server:
         condition: service_healthy
 
 volumes:
@@ -73,4 +73,4 @@ volumes:
     name: homelab-pgadmin_pgadmin-data
 
 networks:
-  homelab_iac_network:
+  homelab_network:
