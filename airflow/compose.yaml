@@ -8,7 +8,7 @@ x-airflow-common: &airflow-common
         memory: 2G
       reservations:
         cpus: '1'
-        memory: 1G
+        memory: 500M
     restart_policy:
       condition: on-failure
       delay: 5s
