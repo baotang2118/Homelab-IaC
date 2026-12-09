@@ -1,8 +1,19 @@
 services:
   seaweedfs:
-    cpus: "1.0"
-    mem_limit: 4g
-    image: chrislusf/seaweedfs:4.55
+    image: chrislusf/seaweedfs:4.57
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
     command: server -ip=seaweedfs -ip.bind=0.0.0.0 -filer -s3 -s3.config=/etc/seaweedfs/s3.json
     ports:
       - "127.0.0.1:8333:8333"
@@ -22,12 +33,11 @@ services:
       start_period: 30s
     networks:
       - homelab_network
-    
     stop_grace_period: 30s
 
 volumes:
   seaweedfs-data:
-    name: suricata_seaweedfs-data
+    name: homelab_seaweedfs-data
 
 networks:
   homelab_network:

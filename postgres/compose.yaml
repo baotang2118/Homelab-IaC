@@ -1,7 +1,7 @@
 services:
   postgresql_server:
     build: .
-    image: homelab-postgres:18
+    image: homelab-postgres:18.7
     deploy:
       resources:
         limits:
