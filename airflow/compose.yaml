@@ -1,5 +1,18 @@
 x-airflow-common: &airflow-common
   image: suricata-airflow:3.4.0
+  deploy:
+    resources:
+      limits:
+        cpus: '2'
+        memory: 2G
+      reservations:
+        cpus: '1'
+        memory: 1G
+    restart_policy:
+      condition: on-failure
+      delay: 5s
+      max_attempts: 3
+      window: 120s
   build: .
   cpus: "1.0"
   mem_limit: 2g
@@ -10,9 +23,8 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
     AIRFLOW__API__BASE_URL: http://airflow.localhost:8081
-    REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
-    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD}@postgresql_server:5432/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD}@postgresql_server:5432/${AIRFLOW_DB_NAME:-airflow}
     AIRFLOW__CELERY__BROKER_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:?Set AIRFLOW__CORE__FERNET_KEY}
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW__API_AUTH__JWT_SECRET:?Set AIRFLOW__API_AUTH__JWT_SECRET}
@@ -24,7 +36,7 @@ x-airflow-common: &airflow-common
   networks:
     - homelab_network
   depends_on: &airflow-depends-on
-    postgres:
+    postgresql_server:
       condition: service_healthy
     redis:
       condition: service_healthy
@@ -53,7 +65,6 @@ services:
       <<: *airflow-depends-on
       airflow-init:
         condition: service_completed_successfully
-    
 
   airflow-scheduler:
     <<: *airflow-common
@@ -65,7 +76,6 @@ services:
       retries: 5
       start_period: 30s
     depends_on: *airflow-ready
-    
 
   airflow-dag-processor:
     <<: *airflow-common
@@ -77,7 +87,6 @@ services:
       retries: 5
       start_period: 30s
     depends_on: *airflow-ready
-    
 
   airflow-worker:
     <<: *airflow-common
@@ -95,7 +104,6 @@ services:
       <<: *airflow-ready
       airflow-apiserver:
         condition: service_healthy
-    
 
   airflow-triggerer:
     <<: *airflow-common
@@ -107,11 +115,10 @@ services:
       retries: 5
       start_period: 30s
     depends_on: *airflow-ready
-    
 
 volumes:
   airflow-logs:
-    name: suricata_airflow-logs
+    name: homelab_airflow-logs
 
 networks:
   homelab_network:
