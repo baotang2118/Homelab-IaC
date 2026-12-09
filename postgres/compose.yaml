@@ -73,6 +73,6 @@ volumes:
     name: homelab-postgresql_postgresql-data
   pgadmin-data:
     name: homelab-pgadmin_pgadmin-data
-
+    external: true
 networks:
   homelab_network:
