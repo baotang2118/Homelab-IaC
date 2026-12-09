@@ -44,7 +44,10 @@ RUN set -eu; \
     pg_libdir="$(pg_config --pkglibdir)"; \
     pg_extension_dir="$(pg_config --sharedir)/extension"; \
     mkdir -p /tmp/postgres-extensions/lib /tmp/postgres-extensions/extension; \
-    cp "$pg_libdir/vector.so" "$pg_libdir/vectorscale.so" "$pg_libdir/pg_vectorsearch.so" /tmp/postgres-extensions/lib/; \
+    find "$pg_libdir" -maxdepth 1 -type f \( -name 'vector*.so' -o -name 'vectorscale*.so' -o -name 'pg_vectorsearch*.so' \) -exec cp {} /tmp/postgres-extensions/lib/ \;; \
+    test -n "$(find /tmp/postgres-extensions/lib -maxdepth 1 -type f -name 'vector.so' -print -quit)"; \
+    test -n "$(find /tmp/postgres-extensions/lib -maxdepth 1 -type f -name 'vectorscale*.so' -print -quit)"; \
+    test -n "$(find /tmp/postgres-extensions/lib -maxdepth 1 -type f -name 'pg_vectorsearch*.so' -print -quit)"; \
     find "$pg_extension_dir" -maxdepth 1 -type f \( -name 'vector*' -o -name 'vectorscale*' -o -name 'pg_vectorsearch*' \) -exec cp {} /tmp/postgres-extensions/extension/ \;
 
 FROM postgres:18.7-trixie
