@@ -2,4 +2,4 @@
 !Dockerfile
 !init.sql
 !initdb/
-!initdb/10-vector-extensions.sql
+!initdb/01-vector-extensions.sql
