@@ -37,7 +37,7 @@ services:
           exec 3<>/dev/tcp/127.0.0.1/6333;
           printf '%s\r\n' 'GET /readyz HTTP/1.0' 'Host: localhost' '' >&3;
           IFS= read -r response <&3;
-          [[ "$response" == *' 200 '* ]]
+          [[ "$$response" == *' 200 '* ]]
       interval: 10s
       timeout: 5s
       retries: 5
