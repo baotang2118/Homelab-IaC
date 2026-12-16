@@ -12,11 +12,6 @@ services:
         reservations:
           cpus: '0.5'
           memory: 128M
-      restart_policy:
-        condition: on-failure
-        delay: 5s
-        max_attempts: 3
-        window: 120s
     restart: unless-stopped
     command: ["sh", "-c", "exec qdrant --config-path /etc/qdrant/config.yaml"]
     ports:

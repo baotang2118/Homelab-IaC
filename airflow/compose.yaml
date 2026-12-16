@@ -9,11 +9,7 @@ x-airflow-common: &airflow-common
       reservations:
         cpus: '1'
         memory: 500M
-    restart_policy:
-      condition: on-failure
-      delay: 5s
-      max_attempts: 3
-      window: 120s
+  restart: unless-stopped
   environment: &airflow-environment
     AIRFLOW_DB_USER: ${AIRFLOW_DB_USER:?Set AIRFLOW_DB_USER}
     AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Set AIRFLOW_DB_PASSWORD}

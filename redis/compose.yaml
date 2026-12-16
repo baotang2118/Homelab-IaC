@@ -9,8 +9,7 @@ services:
         reservations:
           cpus: '0.5'
           memory: 128M
-      restart_policy:
-        condition: on-failure
+    restart: unless-stopped
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
     ports:
       - "127.0.0.1:6379:6379"
