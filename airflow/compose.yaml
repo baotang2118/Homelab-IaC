@@ -38,6 +38,7 @@ x-airflow-common: &airflow-common
 services:
   airflow-init:
     <<: *airflow-common
+    restart: "on-failure:3"
     command: version
     environment:
       <<: *airflow-environment
