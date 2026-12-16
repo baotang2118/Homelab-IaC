@@ -1,5 +1,5 @@
 services:
-  seaweedfs:
+  seaweedfs_storage_server:
     image: chrislusf/seaweedfs:4.57
     deploy:
       resources:
@@ -9,12 +9,8 @@ services:
         reservations:
           cpus: '0.5'
           memory: 256M
-      restart_policy:
-        condition: on-failure
-        delay: 5s
-        max_attempts: 3
-        window: 120s
-    command: server -ip=seaweedfs -ip.bind=0.0.0.0 -filer -s3 -s3.config=/etc/seaweedfs/s3.json
+    restart: unless-stopped
+    command: server -ip=seaweedfs_storage_server -ip.bind=0.0.0.0 -filer -s3 -s3.config=/etc/seaweedfs/s3.json
     ports:
       - "127.0.0.1:8333:8333"
     volumes:

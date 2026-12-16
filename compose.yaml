@@ -5,4 +5,5 @@ include:
   - postgres/compose.yaml
   - redis/compose.yaml
   - seaweedfs/compose.yaml
+  - qdrant/compose.yaml
   - nginx/compose.yaml

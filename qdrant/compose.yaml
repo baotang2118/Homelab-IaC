@@ -1,0 +1,53 @@
+services:
+  qdrant_server:
+    image: qdrant/qdrant:v1.20.3
+    # image: qdrant/qdrant:v1.20.3-gpu-amd
+    # image: qdrant/qdrant:v1.20.3-gpu-nvidia
+    # image: qdrant/qdrant:v1.20.3-unprivileged
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    restart: unless-stopped
+    command: ["./entrypoint.sh", "--config-path", "/etc/qdrant/config.yaml"]
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - ./config.yaml:/etc/qdrant/config.yaml:ro
+      - qdrant-storage:/qdrant/storage
+    environment:
+      QDRANT_CONFIG_PATH: /etc/qdrant/config.yaml
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY}
+    ulimits:
+      nproc: 65535
+      nofile:
+        soft: 65535
+        hard: 65535
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/6333;
+          printf '%s\r\n' 'GET /readyz HTTP/1.0' 'Host: localhost' '' >&3;
+          IFS= read -r response <&3;
+          [[ "$$response" == *' 200 '* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - homelab_network
+
+volumes:
+  qdrant-storage:
+    name: homelab-qdrant-storage
+
+networks:
+  homelab_network:
