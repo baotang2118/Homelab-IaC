@@ -90,7 +90,7 @@ Use `docker compose logs <service-name>` to inspect one component, for example:
 ```bash
 docker compose logs airflow-scheduler
 docker compose logs postgresql_server
-docker compose logs seaweedfs
+docker compose logs seaweedfs_storage_server
 ```
 
 ## Access
@@ -99,11 +99,11 @@ docker compose logs seaweedfs
 - pgAdmin: [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081)
 - PostgreSQL host: `127.0.0.1:5432`
 - SeaweedFS S3 host endpoint: `127.0.0.1:8333`
-- SeaweedFS container endpoint: `http://seaweedfs:8333`
+- SeaweedFS container endpoint: `http://seaweedfs_storage_server:8333`
 - Qdrant REST endpoint: `http://127.0.0.1:6333`
 - Qdrant gRPC endpoint: `127.0.0.1:6334`
 
-From Airflow containers, use `http://seaweedfs:8333` and the access key and secret in `seaweedfs/secrets/s3.json`.
+From Airflow containers, use `http://seaweedfs_storage_server:8333` and the access key and secret in `seaweedfs/secrets/s3.json`.
 
 ## PostgreSQL vector extensions
 
