@@ -13,7 +13,7 @@ services:
           cpus: '0.5'
           memory: 1G
     restart: unless-stopped
-    command: ["sh", "-c", "exec qdrant --config-path /etc/qdrant/config.yaml"]
+    command: ["./entrypoint.sh", "--config-path", "/etc/qdrant/config.yaml"]
     ports:
       - "127.0.0.1:6333:6333"
       - "127.0.0.1:6334:6334"
