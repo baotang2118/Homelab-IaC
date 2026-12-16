@@ -1,0 +1,50 @@
+services:
+  qdrant_server:
+    image: qdrant/qdrant:v1.20.3
+    # image: qdrant/qdrant:v1.20.3-gpu-amd
+    # image: qdrant/qdrant:v1.20.3-gpu-nvidia
+    # image: qdrant/qdrant:v1.20.3-unprivileged
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 128M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    restart: unless-stopped
+    command: ["sh", "-c", "exec qdrant --config-path /etc/qdrant/config.yaml"]
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - ./config.yaml:/etc/qdrant/config.yaml:ro
+      - qdrant-storage:/qdrant/storage
+    environment:
+      QDRANT_CONFIG_PATH: /etc/qdrant/config.yaml
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY}
+    ulimits:
+      nproc: 65535
+      nofile:
+        soft: 65535
+        hard: 65535
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:6333/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - homelab_network
+
+volumes:
+  qdrant-storage:
+    name: homelab-qdrant-storage
+
+networks:
+  homelab_network:

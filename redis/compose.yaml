@@ -12,6 +12,8 @@ services:
       restart_policy:
         condition: on-failure
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "127.0.0.1:6379:6379"
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}

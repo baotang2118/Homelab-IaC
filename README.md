@@ -11,9 +11,10 @@ A Docker Compose stack for local data and infrastructure services. Compose 2.20 
 | pgAdmin 9.19.0 | PostgreSQL administration | [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081) |
 | Redis 8.12.2 | Airflow Celery broker | Shared network only |
 | SeaweedFS 4.57 | Single-node S3-compatible object storage | `127.0.0.1:8333` |
+| Qdrant 1.20.3 | Vector database | `127.0.0.1:6333` (REST), `127.0.0.1:6334` (gRPC) |
 | Nginx 1.29 | Localhost proxy for Airflow and pgAdmin | `127.0.0.1:8081` |
 
-All component services join the `homelab_network` Docker network. PostgreSQL, Redis, and S3 are not exposed outside the host unless a host port is added in Compose.
+All component services join the `homelab_network` Docker network. PostgreSQL, Redis, SeaweedFS, and Qdrant are bound to `127.0.0.1` unless a host port or proxy route is added in Compose.
 
 ## Prerequisites
 
@@ -41,6 +42,7 @@ Place Airflow DAGs in `airflow/dags/`. That directory is bind-mounted into the s
    | `PGADMIN_DEFAULT_EMAIL` | pgAdmin login email |
    | `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login password |
    | `REDIS_PASSWORD` | Redis authentication password |
+   | `QDRANT_API_KEY` | Qdrant REST and gRPC API key |
    | `AIRFLOW_DB_USER` | PostgreSQL account used by Airflow |
    | `AIRFLOW_DB_NAME` | PostgreSQL database used by Airflow |
    | `AIRFLOW_DB_PASSWORD` | Airflow database password; use letters and numbers only because it is embedded in SQLAlchemy URLs |
@@ -98,6 +100,8 @@ docker compose logs seaweedfs
 - PostgreSQL host: `127.0.0.1:5432`
 - SeaweedFS S3 host endpoint: `127.0.0.1:8333`
 - SeaweedFS container endpoint: `http://seaweedfs:8333`
+- Qdrant REST endpoint: `http://127.0.0.1:6333`
+- Qdrant gRPC endpoint: `127.0.0.1:6334`
 
 From Airflow containers, use `http://seaweedfs:8333` and the access key and secret in `seaweedfs/secrets/s3.json`.
 
@@ -128,6 +132,7 @@ rebuild its indexes when required before using it with important data.
 | pgAdmin | `homelab-pgadmin_pgadmin-data` (external) |
 | Airflow logs | `homelab_airflow-logs` |
 | SeaweedFS | `homelab_seaweedfs-data` |
+| Qdrant | `homelab-qdrant-storage` |
 
 PostgreSQL data uses `/var/lib/postgresql`. PostgreSQL 18 does not perform an in-place migration of older PostgreSQL data directories.
 
