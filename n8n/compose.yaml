@@ -12,6 +12,7 @@ x-n8n-common: &n8n-common
 x-n8n-environment: &n8n-environment
   TZ: ${TZ:-UTC}
   GENERIC_TIMEZONE: ${TZ:-UTC}
+  N8N_DIAGNOSTICS_ENABLED: "false"
   N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
   DB_TYPE: postgresdb
   DB_POSTGRESDB_HOST: postgresql_server
@@ -74,6 +75,16 @@ services:
           memory: 256M
     environment:
       <<: *n8n-environment
+      N8N_WORKER_HEALTHCHECK_ACTIVE: "true"
+      N8N_WORKER_HEALTHCHECK_PORT: "5678"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:5678/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     volumes: *n8n-volumes
 
 volumes:

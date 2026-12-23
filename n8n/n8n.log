@@ -1,0 +1,25 @@
+n8n-1  | connect ECONNREFUSED 0.0.0.0:443
+n8n-1  | Error: connect ECONNREFUSED 0.0.0.0:443
+n8n-1  |     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2085:16)
+n8n-1  |
+n8n-1  | 2026-12-23T06:24:40.195Z [Rudder] error: Response error code: ECONNREFUSED
+n8n-1  | 2026-12-23T06:24:40.420Z [Rudder] error: Response error code: ECONNREFUSED
+n8n-1  | 2026-12-23T06:24:40.871Z [Rudder] error: Response error code: ECONNREFUSED
+n8n-1  | 2026-12-23T06:24:41.791Z [Rudder] error: Error: ECONNREFUSED
+n8n-1  | connect ECONNREFUSED 0.0.0.0:443
+n8n-1  | Error: connect ECONNREFUSED 0.0.0.0:443
+n8n-1  |     at AxiosError.from (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:1577:24)
+n8n-1  |     at RedirectableRequest.handleRequestError (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:4792:25)
+n8n-1  |     at RedirectableRequest.emit (node:events:526:24)
+n8n-1  |     at ClientRequest.eventHandlers.<computed> (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/follow-redirects@1.16.2_debug@4.4.3_supports-color@8.1.1_/node_modules/follow-redirects/index.js:56:24)
+n8n-1  |     at ClientRequest.emit (node:events:514:20)
+n8n-1  |     at emitErrorEvent (node:internal/http/client:114:11)
+n8n-1  |     at TLSSocket.socketErrorListener (node:internal/http/client:774:5)
+n8n-1  |     at TLSSocket.emit (node:events:526:24)
+n8n-1  |     at emitErrorNT (node:internal/streams/destroy:170:8)
+n8n-1  |     at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+n8n-1  |     at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:6308:43)
+n8n-1  |     at processTicksAndRejections (node:internal/process/task_queues:104:5)
+n8n-1  |     at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:6303:14)
+n8n-1  |     at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:6303:14)
+n8n-1  |     at Axios.request (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/axios@1.20.0_debug@4.4.3_supports-color@8.1.1__supports-color@8.1.1/node_modules/axios/dist/node/axios.cjs:6303:14)
