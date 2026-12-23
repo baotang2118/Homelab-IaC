@@ -86,6 +86,8 @@ services:
   airflow-worker:
     <<: *airflow-common
     command: celery worker
+    deploy:
+      replicas: 2
     healthcheck:
       test: ["CMD-SHELL", 'celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d "celery@$${HOSTNAME}"']
       interval: 10s
@@ -94,6 +96,7 @@ services:
       start_period: 30s
     environment:
       <<: *airflow-environment
+      AIRFLOW__CELERY__WORKER_CONCURRENCY: "3"
       DUMB_INIT_SETSID: "0"
     depends_on:
       <<: *airflow-ready

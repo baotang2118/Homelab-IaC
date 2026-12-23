@@ -1,32 +1,55 @@
+x-n8n-common: &n8n-common
+  image: n8nio/n8n:2.50.18
+  restart: unless-stopped
+  networks:
+    - homelab_network
+  depends_on:
+    postgresql_server:
+      condition: service_healthy
+    redis_cache_server:
+      condition: service_healthy
+
+x-n8n-environment: &n8n-environment
+  TZ: ${TZ:-UTC}
+  GENERIC_TIMEZONE: ${TZ:-UTC}
+  N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+  DB_TYPE: postgresdb
+  DB_POSTGRESDB_HOST: postgresql_server
+  DB_POSTGRESDB_PORT: "5432"
+  DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
+  DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
+  DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
+  DB_POSTGRESDB_SCHEMA: public
+  DB_POSTGRESDB_SSL_ENABLED: "false"
+  EXECUTIONS_MODE: queue
+  QUEUE_BULL_REDIS_HOST: redis_cache_server
+  QUEUE_BULL_REDIS_PORT: "6379"
+  QUEUE_BULL_REDIS_DB: "0"
+  QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+
+x-n8n-volumes: &n8n-volumes
+  - n8n-data:/home/node/.n8n
+
 services:
   n8n:
-    image: n8nio/n8n:2.50.18
-    restart: unless-stopped
+    <<: *n8n-common
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '1'
+          memory: 500M
     environment:
-      TZ: ${TZ:-UTC}
-      GENERIC_TIMEZONE: ${TZ:-UTC}
+      <<: *n8n-environment
       N8N_HOST: ${N8N_HOST:-n8n.localhost}
       N8N_PORT: "5678"
       N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
       N8N_PROXY_HOPS: "1"
       WEBHOOK_URL: http://${N8N_HOST:-n8n.localhost}:8081/
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
-      DB_TYPE: postgresdb
-      DB_POSTGRESDB_HOST: postgresql_server
-      DB_POSTGRESDB_PORT: "5432"
-      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
-      DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
-      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
-      DB_POSTGRESDB_SCHEMA: public
-      DB_POSTGRESDB_SSL_ENABLED: "false"
-      EXECUTIONS_MODE: queue
-      QUEUE_BULL_REDIS_HOST: redis_cache_server
-      QUEUE_BULL_REDIS_PORT: "6379"
-      QUEUE_BULL_REDIS_DB: "0"
-      QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
-    volumes:
-      - n8n-data:/home/node/.n8n
+    volumes: *n8n-volumes
     healthcheck:
       test:
         - CMD-SHELL
@@ -35,44 +58,22 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
-    networks:
-      - homelab_network
-    depends_on:
-      postgresql_server:
-        condition: service_healthy
-      redis_cache_server:
-        condition: service_healthy
 
   n8n-worker:
-    image: n8nio/n8n:2.50.18
-    restart: unless-stopped
-    command: ["worker", "--concurrency=5"]
+    <<: *n8n-common
+    command: ["worker", "--concurrency=3"]
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '1'
+          memory: 500M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
     environment:
-      TZ: ${TZ:-UTC}
-      GENERIC_TIMEZONE: ${TZ:-UTC}
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
-      DB_TYPE: postgresdb
-      DB_POSTGRESDB_HOST: postgresql_server
-      DB_POSTGRESDB_PORT: "5432"
-      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
-      DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
-      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
-      DB_POSTGRESDB_SCHEMA: public
-      DB_POSTGRESDB_SSL_ENABLED: "false"
-      EXECUTIONS_MODE: queue
-      QUEUE_BULL_REDIS_HOST: redis_cache_server
-      QUEUE_BULL_REDIS_PORT: "6379"
-      QUEUE_BULL_REDIS_DB: "0"
-      QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-    volumes:
-      - n8n-data:/home/node/.n8n
-    networks:
-      - homelab_network
-    depends_on:
-      postgresql_server:
-        condition: service_healthy
-      redis_cache_server:
-        condition: service_healthy
+      <<: *n8n-environment
+    volumes: *n8n-volumes
 
 volumes:
   n8n-data:
