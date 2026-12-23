@@ -1,17 +1,17 @@
 services:
   qdrant_server:
-    image: qdrant/qdrant:v1.20.3
-    # image: qdrant/qdrant:v1.20.3-gpu-amd
-    # image: qdrant/qdrant:v1.20.3-gpu-nvidia
-    # image: qdrant/qdrant:v1.20.3-unprivileged
+    image: qdrant/qdrant:v1.21.0
+    # image: qdrant/qdrant:v1.21.0-gpu-amd
+    # image: qdrant/qdrant:v1.21.0-gpu-nvidia
+    # image: qdrant/qdrant:v1.21.0-unprivileged
     deploy:
       resources:
         limits:
-          cpus: '2'
-          memory: 4G
-        reservations:
-          cpus: '0.5'
+          cpus: '1'
           memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
     restart: unless-stopped
     command: ["./entrypoint.sh", "--config-path", "/etc/qdrant/config.yaml"]
     ports:

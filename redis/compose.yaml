@@ -7,8 +7,8 @@ services:
           cpus: '1'
           memory: 1G
         reservations:
-          cpus: '0.5'
-          memory: 128M
+          cpus: '0.25'
+          memory: 512M
     restart: unless-stopped
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
     ports:

@@ -7,8 +7,8 @@ x-airflow-common: &airflow-common
         cpus: '1'
         memory: 1G
       reservations:
-        cpus: '0.5'
-        memory: 500M
+        cpus: '0.25'
+        memory: 512M
   restart: unless-stopped
   environment: &airflow-environment
     AIRFLOW_DB_USER: ${AIRFLOW_DB_USER:?Set AIRFLOW_DB_USER}
@@ -93,8 +93,8 @@ services:
           cpus: '1'
           memory: 2G
         reservations:
-          cpus: '0.5'
-          memory: 500M
+          cpus: '0.25'
+          memory: 512M
     healthcheck:
       test: ["CMD-SHELL", 'celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d "celery@$${HOSTNAME}"']
       interval: 10s
