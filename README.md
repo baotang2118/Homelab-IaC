@@ -9,10 +9,11 @@ A Docker Compose stack for local data and infrastructure services. Compose 2.20 
 | Airflow 3.4.0 | DAG scheduling with CeleryExecutor | [http://airflow.localhost:8081](http://airflow.localhost:8081) |
 | PostgreSQL 18.7 | Shared Airflow and application database | `127.0.0.1:5432` |
 | pgAdmin 9.19.0 | PostgreSQL administration | [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081) |
-| Redis 8.12.2 | Airflow Celery broker | Shared network only |
+| Redis 8.12.2 | Airflow Celery broker and N8n queue broker | Shared network only |
 | SeaweedFS 4.57 | Single-node S3-compatible object storage | `127.0.0.1:8333` |
 | Qdrant 1.20.3 | Vector database | `127.0.0.1:6333` (REST), `127.0.0.1:6334` (gRPC) |
-| Nginx 1.29 | Localhost proxy for Airflow and pgAdmin | `127.0.0.1:8081` |
+| N8n 2.50.18 | Workflow automation | [http://n8n.localhost:8081](http://n8n.localhost:8081) |
+| Nginx 1.29 | Localhost proxy for Airflow, pgAdmin, and N8n | `127.0.0.1:8081` |
 
 All component services join the `homelab_network` Docker network. PostgreSQL, Redis, SeaweedFS, and Qdrant are bound to `127.0.0.1` unless a host port or proxy route is added in Compose.
 
@@ -50,6 +51,13 @@ Place Airflow DAGs in `airflow/dags/`. That directory is bind-mounted into the s
    | `AIRFLOW__API_AUTH__JWT_SECRET` | Stable JWT signing secret |
    | `AIRFLOW_ADMIN_USER` | Initial Airflow administrator username |
    | `AIRFLOW_ADMIN_PASSWORD` | Initial Airflow administrator password |
+   | `N8N_DB_USER` | PostgreSQL role used by N8n |
+   | `N8N_DB_PASSWORD` | PostgreSQL password used by N8n |
+   | `N8N_DB_NAME` | Dedicated PostgreSQL database used by N8n |
+   | `N8N_ENCRYPTION_KEY` | Stable key used by N8n to encrypt stored credentials |
+   | `N8N_HOST` | External N8n hostname (`n8n.localhost` in the default local setup) |
+   | `N8N_PROTOCOL` | External N8n protocol (`http` in the default local setup) |
+   | `TZ` | Container timezone |
 
 3. Generate stable Airflow secrets.
 
@@ -97,6 +105,7 @@ docker compose logs seaweedfs_storage_server
 
 - Airflow: [http://airflow.localhost:8081](http://airflow.localhost:8081)
 - pgAdmin: [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081)
+- N8n: [http://n8n.localhost:8081](http://n8n.localhost:8081)
 - PostgreSQL host: `127.0.0.1:5432`
 - SeaweedFS S3 host endpoint: `127.0.0.1:8333`
 - SeaweedFS container endpoint: `http://seaweedfs_storage_server:8333`
@@ -133,6 +142,11 @@ rebuild its indexes when required before using it with important data.
 | Airflow logs | `homelab_airflow-logs` |
 | SeaweedFS | `homelab_seaweedfs-data` |
 | Qdrant | `homelab-qdrant-storage` |
+| N8n | `homelab-n8n-data` |
+
+N8n runs in queue mode with one main instance and one worker. Scale additional workers with
+`docker compose up -d --scale n8n-worker=3`. Redis is the shared job queue broker;
+workflow data remains in PostgreSQL and both N8n instances must use the same encryption key.
 
 PostgreSQL data uses `/var/lib/postgresql`. PostgreSQL 18 does not perform an in-place migration of older PostgreSQL data directories.
 
@@ -165,6 +179,20 @@ Initialization credentials are not reapplied to an existing database or account:
 - Changing `POSTGRES_*` values does not change an initialized PostgreSQL administrator password.
 - Changing `AIRFLOW_ADMIN_*` values does not change an existing Airflow account password.
 - Keep `AIRFLOW__CORE__FERNET_KEY` and `AIRFLOW__API_AUTH__JWT_SECRET` unchanged to preserve existing encrypted values and authentication compatibility.
+- Keep `N8N_ENCRYPTION_KEY` unchanged to preserve access to credentials stored by N8n.
+- The existing PostgreSQL data directory is not modified automatically for N8n. Provision the role and database once before starting N8n:
+
+  ```bash
+  docker compose exec -T postgresql_server sh -lc 'psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+    --set=n8n_user="$N8N_DB_USER" --set=n8n_password="$N8N_DB_PASSWORD" --set=n8n_db="$N8N_DB_NAME"' <<'SQL'
+  SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'n8n_user', :'n8n_password')
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'n8n_user') \gexec
+  SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', :'n8n_user', :'n8n_password')
+  WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = :'n8n_user') \gexec
+  SELECT format('CREATE DATABASE %I OWNER %I', :'n8n_db', :'n8n_user')
+  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'n8n_db') \gexec
+  SQL
+  ```
 
 ## SeaweedFS security
 
