@@ -36,7 +36,7 @@ services:
           cpus: '0.5'
           memory: 512M
         reservations:
-          cpus: '0.25'
+          cpus: '0.1'
           memory: 256M
     restart: unless-stopped
     environment:

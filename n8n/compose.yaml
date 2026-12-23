@@ -40,8 +40,8 @@ services:
           cpus: '1'
           memory: 1G
         reservations:
-          cpus: '0.5'
-          memory: 500M
+          cpus: '0.25'
+          memory: 512M
     environment:
       <<: *n8n-environment
       N8N_HOST: ${N8N_HOST:-n8n.localhost}
@@ -69,10 +69,10 @@ services:
       resources:
         limits:
           cpus: '1'
-          memory: 1G
+          memory: 2G
         reservations:
-          cpus: '0.5'
-          memory: 500M
+          cpus: '0.25'
+          memory: 512M
     environment:
       <<: *n8n-environment
       QUEUE_HEALTH_CHECK_ACTIVE: "true"
