@@ -1,0 +1,43 @@
+services:
+  n8n:
+    image: n8nio/n8n:2.50.18
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      N8N_HOST: ${N8N_HOST:-n8n.localhost}
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      N8N_PROXY_HOPS: "1"
+      WEBHOOK_URL: http://${N8N_HOST:-n8n.localhost}:8081/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgresql_server
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
+      DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
+      DB_POSTGRESDB_SCHEMA: public
+      DB_POSTGRESDB_SSL_ENABLED: "false"
+    volumes:
+      - n8n-data:/home/node/.n8n
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:5678/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - homelab_network
+    depends_on:
+      postgresql_server:
+        condition: service_healthy
+
+volumes:
+  n8n-data:
+    name: homelab-n8n-data
+
+networks:
+  homelab_network:

@@ -6,4 +6,5 @@ include:
   - redis/compose.yaml
   - seaweedfs/compose.yaml
   - qdrant/compose.yaml
+  - n8n/compose.yaml
   - nginx/compose.yaml
