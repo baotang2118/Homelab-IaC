@@ -19,6 +19,12 @@ services:
       DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
       DB_POSTGRESDB_SCHEMA: public
       DB_POSTGRESDB_SSL_ENABLED: "false"
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis_cache_server
+      QUEUE_BULL_REDIS_PORT: "6379"
+      QUEUE_BULL_REDIS_DB: "0"
+      QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
     volumes:
       - n8n-data:/home/node/.n8n
     healthcheck:
@@ -33,6 +39,39 @@ services:
       - homelab_network
     depends_on:
       postgresql_server:
+        condition: service_healthy
+      redis_cache_server:
+        condition: service_healthy
+
+  n8n-worker:
+    image: n8nio/n8n:2.50.18
+    restart: unless-stopped
+    command: ["worker", "--concurrency=5"]
+    environment:
+      TZ: ${TZ:-UTC}
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgresql_server
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:?Set N8N_DB_NAME}
+      DB_POSTGRESDB_USER: ${N8N_DB_USER:?Set N8N_DB_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?Set N8N_DB_PASSWORD}
+      DB_POSTGRESDB_SCHEMA: public
+      DB_POSTGRESDB_SSL_ENABLED: "false"
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis_cache_server
+      QUEUE_BULL_REDIS_PORT: "6379"
+      QUEUE_BULL_REDIS_DB: "0"
+      QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - homelab_network
+    depends_on:
+      postgresql_server:
+        condition: service_healthy
+      redis_cache_server:
         condition: service_healthy
 
 volumes:

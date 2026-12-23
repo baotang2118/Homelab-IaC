@@ -9,7 +9,7 @@ A Docker Compose stack for local data and infrastructure services. Compose 2.20 
 | Airflow 3.4.0 | DAG scheduling with CeleryExecutor | [http://airflow.localhost:8081](http://airflow.localhost:8081) |
 | PostgreSQL 18.7 | Shared Airflow and application database | `127.0.0.1:5432` |
 | pgAdmin 9.19.0 | PostgreSQL administration | [http://pgadmin.localhost:8081](http://pgadmin.localhost:8081) |
-| Redis 8.12.2 | Airflow Celery broker | Shared network only |
+| Redis 8.12.2 | Airflow Celery broker and N8n queue broker | Shared network only |
 | SeaweedFS 4.57 | Single-node S3-compatible object storage | `127.0.0.1:8333` |
 | Qdrant 1.20.3 | Vector database | `127.0.0.1:6333` (REST), `127.0.0.1:6334` (gRPC) |
 | N8n 2.50.18 | Workflow automation | [http://n8n.localhost:8081](http://n8n.localhost:8081) |
@@ -143,6 +143,10 @@ rebuild its indexes when required before using it with important data.
 | SeaweedFS | `homelab_seaweedfs-data` |
 | Qdrant | `homelab-qdrant-storage` |
 | N8n | `homelab-n8n-data` |
+
+N8n runs in queue mode with one main instance and one worker. Scale additional workers with
+`docker compose up -d --scale n8n-worker=3`. Redis is the shared job queue broker;
+workflow data remains in PostgreSQL and both N8n instances must use the same encryption key.
 
 PostgreSQL data uses `/var/lib/postgresql`. PostgreSQL 18 does not perform an in-place migration of older PostgreSQL data directories.
 
