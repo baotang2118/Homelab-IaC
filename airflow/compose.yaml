@@ -4,10 +4,10 @@ x-airflow-common: &airflow-common
   deploy:
     resources:
       limits:
-        cpus: '2'
-        memory: 2G
-      reservations:
         cpus: '1'
+        memory: 1G
+      reservations:
+        cpus: '0.5'
         memory: 500M
   restart: unless-stopped
   environment: &airflow-environment
@@ -88,6 +88,13 @@ services:
     command: celery worker
     deploy:
       replicas: 2
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 500M
     healthcheck:
       test: ["CMD-SHELL", 'celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d "celery@$${HOSTNAME}"']
       interval: 10s
