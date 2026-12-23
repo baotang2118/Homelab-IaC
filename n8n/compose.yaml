@@ -48,6 +48,7 @@ services:
       N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
       N8N_PROXY_HOPS: "1"
       WEBHOOK_URL: http://${N8N_HOST:-n8n.localhost}:8081/
+      N8N_SECURE_COOKIE: "false"
       OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
     volumes: *n8n-volumes
     healthcheck:
